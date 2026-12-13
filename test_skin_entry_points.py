@@ -26,7 +26,9 @@ class SkinEntry(unittest.TestCase):
     def test_offset_and_oblique(self):
         # y=60 leaves x²/6400=0.64. On x=z, 2x²=6400.
         assert_allclose(skin_entry_point([200, 60, 0], [-1, 0, 0]), [64, 60, 0])
-        assert_allclose(skin_entry_point([100, 0, 100], [-1, 0, -1]),
+        direction = np.array([-1., 0., -1.]) / sqrt(2)
+        self.assertAlmostEqual(np.linalg.norm(direction), 1.0)
+        assert_allclose(skin_entry_point([100, 0, 100], direction),
                         [40*sqrt(2), 0, 40*sqrt(2)])
 
     def test_special_cases(self):
