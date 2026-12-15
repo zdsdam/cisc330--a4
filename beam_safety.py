@@ -14,13 +14,6 @@ Beam radius
   edge, so the default beam radius is 15 mm. It is a parameter, so a more
   cautious radius such as 22.5 mm (any dose at all) can be used instead.
 
-Why the volume depends only on one distance
-  The sources are about 400 mm away, outside the head, so the OAR always lies
-  ahead of the source, and the beam can be treated as an infinite cylinder.
-  Rotating about the centerline does not change the overlap, so the volume
-  depends only on d, the perpendicular distance from the OAR centre to the
-  centerline.
-
 Computing the volume  (see figures/beam_safety.png, left panel)
   Look along the beam. The sphere projects to a disk of radius R around the
   OAR centre O, and the beam to a disk of radius r around a point at
@@ -32,14 +25,7 @@ Computing the volume  (see figures/beam_safety.png, left panel)
   where L(s) is the length of the circle of radius s around O that lies
   inside the beam disk. By the law of cosines that arc is 2 s theta with
 
-      cos theta = (s^2 + d^2 - r^2) / (2 s d),
-
-  so L = 2 pi s when the circle is wholly inside the beam disk (s + d <= r),
-  and L = 0 when it lies wholly outside (s >= d + r, or s <= d - r when the
-  OAR centre is outside the beam). L jumps at those two radii, so the
-  one-dimensional integral is split there and each piece is evaluated with
-  Gauss-Legendre quadrature, using s = R sin t to remove the square-root
-  endpoint.
+      cos theta = (s^2 + d^2 - r^2) / (2 s d)
 
 Hand checks (test_beam_safety.py)
   * d >= R + r: no overlap, V = 0.
