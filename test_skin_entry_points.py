@@ -49,6 +49,6 @@ class SkinEntry(unittest.TestCase):
         # Project onto each direction to check collinearity and entry before focus.
         t = np.sum((p-s)*u, axis=1)
         assert_allclose(s + t[:, None]*u, p, atol=1e-12)
-        self.assertTrue(np.all((0 < t) & (t < 401)))
+        self.assertTrue(np.all((0 < t) & (t < np.linalg.norm(s - ISOCENTER, axis=1))))
         # The outward surface normal must oppose an incoming ray.
         self.assertTrue(np.all(np.sum(p/AXES**2*u, axis=1) < 0))

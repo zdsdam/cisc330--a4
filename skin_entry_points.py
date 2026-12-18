@@ -12,7 +12,7 @@ References
 
 import numpy as np
 
-from beam_directions import ROOT, generate_beams
+from beam_directions import ROOT, generate_beams, load_beam_geometry
 
 # [HW-Gamma-Knife pp. 2 and 4–5, aligned frames, target centre and head axes]
 CENTER = np.zeros(3)
@@ -55,10 +55,12 @@ def run():
     err = abs(np.sum(((p - CENTER) / AXES)**2, axis=1) - 1)
     print("Surface residual mean, max", err.mean(), err.max())
 
-    # Keep the scene order and one-based IDs for later beam selection.
-    table = np.column_stack((np.arange(1, len(s)+1), rings, s, u, p, err))
+    # Preserve workbook row order and beam IDs for later beam selection.
+    table = np.column_stack((rings, s, u, p, err))
     print("First beam per ring", table[np.unique(rings, return_index=True)[1]])
-    np.savetxt(ROOT / "data/beams.csv", table, delimiter=",", fmt="%.16g", comments="",
+    ids = load_beam_geometry()["beam_id"]
+    np.savetxt(ROOT / "data/beams.csv", np.column_stack((ids, table.astype(object))),
+               delimiter=",", fmt=["%s", "%d"] + ["%.16g"]*10, comments="",
                header="id,ring,sx_mm,sy_mm,sz_mm,ux,uy,uz,entry_x_mm,entry_y_mm,entry_z_mm,residual")
     return p
 

@@ -14,13 +14,9 @@ python -m unittest -v
 python verify.py
 ~~~
 
-The suite contains 16 tests. The last command prints both full tables, saves CSV files in `data/` and regenerates the plots in `figures/`.
+The suite contains 17 tests. The last command prints both full tables, saves CSV files in `data/` and regenerates the plots in `figures/`.
 
-The included data/source_offsets.csv makes the tests independent of the original HTML. To regenerate it from the supplied scene, run
-
-~~~sh
-python -c 'from beam_directions import load_beam_geometry; load_beam_geometry("Gamma-Knife-Interacive-3D-Scene.html")'
-~~~
+Task 5 reads [beam_angles.csv](data/beam_angles.csv), exported from the instructor’s workbook `Gamma_Knife_201_Beam_Directions_Longitude_Latitude.xlsx`. It joins Beam angles (ID, ring, slot, beam longitude and latitude) to Source XYZ (inward Cartesian components) by Beam ID. The supplied HTML is illustrative.
 
 ## Run one task
 
@@ -77,14 +73,14 @@ The factor is 1 through 7.5 mm and falls linearly to zero at 22.5 mm. At 15 mm, 
 
 ### 5. Beam directions
 
-The planning scan uses aligned frames. For each source S and focus I = (−30, 60, 0) mm, the inward unit vector is `u = (I − S) / ‖I − S‖`.
+The planning scan uses aligned frames. Convert the workbook’s inward longitude λ and latitude β to `u = (cos β cos λ, cos β sin λ, sin β)`. Use `S = I − 200u` as an exterior point on the line through I = (−30, 60, 0) mm. The 200 mm distance is a computational choice.
 
-The five rings contain **44 + 44 + 39 + 39 + 35 = 201 beams**. Beam 1 has direction (0.065045, 0.992393, −0.104528). The maximum distance from the computed endpoints to the focus was **3.18 × 10⁻¹⁴ mm**.
+The five rings contain **44 + 44 + 39 + 39 + 35 = 201 beams**. Beam 1 has direction (−0.065045, 0.992393, −0.104528). The maximum distance from the computed endpoints to the focus was **5.90 × 10⁻¹⁴ mm**.
 
 ### 6. Skin entry points
 
 Substitute `S + tu` into `(x/80)² + (y/100)² + (z/80)² = 1` and take the first forward intersection. For example, at y = 60 and z = 0, a ray approaching from positive X enters at `x = 80√(1 − 0.6²) = 64 mm`.
 
-All **201 beams** entered before reaching the focus. The largest absolute residual in the ellipsoid equation was **1.60 × 10⁻¹⁴**.
+All **201 beams** entered before reaching the focus. The largest absolute residual in the ellipsoid equation was **3.33 × 10⁻¹⁵**.
 
 [Beam directions and entry coordinates](data/beams.csv) · [3D geometry](figures/geometry.png)

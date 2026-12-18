@@ -77,7 +77,7 @@ def profiles():
 
 
 def geometry():
-    # Pair source and entry coordinates by their shared scene order.
+    # Pair exterior points and skin entries in workbook row order.
     rings, s, u = task5.run()
     p = task6.run()
     fig = plt.figure(figsize=(12, 6))
@@ -99,7 +99,7 @@ def geometry():
                         alpha=.18 if ax is a else .65, lw=.8)
 
     # Preserve physical proportions and the same viewpoint in both panels.
-    for ax, title in [(a, "201 incoming beams"), (b, "Skin entries and selected paths")]:
+    for ax, title in [(a, "201 beam lines from exterior anchors"), (b, "Skin entries and selected paths")]:
         ax.scatter(*task5.ISOCENTER, color="black", marker="*", s=90, label="Focus")
         ax.set(xlabel="X (mm)", ylabel="Y (mm)", zlabel="Z (mm)", title=title)
         ax.set_box_aspect([np.ptp(lim) for lim in (ax.get_xlim(), ax.get_ylim(), ax.get_zlim())])
