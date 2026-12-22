@@ -1,6 +1,6 @@
 # CISC/CMPE 330 Assignment 4
 
-Tasks 1–6 cover frame registration, single-beam dose factors and beam geometry for the Gamma Knife coursework model. Distances are in mm.
+Tasks 1–10 cover frame registration, single-beam dose factors, beam geometry, beam safety and single-beam dose for the Gamma Knife coursework model. Distances are in mm.
 
 ## Run the verification
 
@@ -14,7 +14,7 @@ python -m unittest -v
 python verify.py
 ~~~
 
-The suite contains 17 tests. The last command prints both full tables, saves CSV files in `data/` and regenerates the plots in `figures/`.
+The suite contains 44 tests. The last command prints both full tables, saves CSV files in `data/` and regenerates the plots in `figures/`.
 
 Task 5 reads [beam_angles.csv](data/beam_angles.csv), exported from the instructor’s workbook `Gamma_Knife_201_Beam_Directions_Longitude_Latitude.xlsx`. It joins Beam angles (ID, ring, slot, beam longitude and latitude) to Source XYZ (inward Cartesian components) by Beam ID. The supplied HTML is illustrative.
 
@@ -30,8 +30,12 @@ Each module prints its own results. Run its matching tests with the command in t
 | 4. `python radial_dose_function.py` | `python -m unittest -v test_radial_dose_function` |
 | 5. `python beam_directions.py` | `python -m unittest -v test_beam_directions` |
 | 6. `python skin_entry_points.py` | `python -m unittest -v test_skin_entry_points` |
+| 7. `python beam_safety.py` | `python -m unittest -v test_beam_safety` |
+| 8. `python radial_distance.py` | `python -m unittest -v test_radial_distance` |
+| 9. `python beam_depth.py` | `python -m unittest -v test_beam_depth` |
+| 10. `python point_dose_one_beam.py` | `python -m unittest -v test_point_dose_one_beam` |
 
-Tasks 3 and 4 share lookup_table.py. Task 6 obtains its input directly from Task 5. Running verify.py also produces the combined report figures.
+Tasks 3 and 4 share lookup_table.py. Task 6 obtains its input directly from Task 5. Running verify.py also produces the combined report figures. Tasks 7 and 8 use the beams from Task 5, Task 9 uses the entry points from Task 6, and Task 10 combines Tasks 2, 3, 4, 6, 8 and 9. Running beam_safety.py saves the Task 7 ranking in `data/` and its sketch in `figures/`.
 
 ## Basic calculations and outputs
 
@@ -84,3 +88,31 @@ Substitute `S + tu` into `(x/80)² + (y/100)² + (z/80)² = 1` and take the firs
 All **201 beams** entered before reaching the focus. The largest absolute residual in the ellipsoid equation was **3.33 × 10⁻¹⁵**.
 
 [Beam directions and entry coordinates](data/beams.csv) · [3D geometry](figures/geometry.png)
+
+### 7. Beam safety
+
+Each beam is a cylinder of radius r = 15 mm, half the 30 mm PTV diameter, and the OAR is a sphere of radius R = 15 mm at (0, 50, 20) mm. The overlap volume depends only on the distance d from the OAR centre to the beam centerline. Looking along the beam,
+
+$$V(d) = \int_0^R 2\sqrt{R^2 - s^2}\, L(s)\, ds,$$
+
+where L(s) is the arc of the circle of radius s around the OAR centre that lies inside the beam. For a centred beam with r = 9 mm, `V = 4/3 π (15³ − (15² − 9²)^1.5) = 6898.94 mm³`.
+
+**122 beams are safe and 79 are unsafe.** Beams are ranked by overlap volume, safest first. The least unsafe are A27 (2.9 mm³), A36 and B34; the most unsafe, E06, covers 94.7% of the OAR.
+
+[Safety ranking](data/beam_safety.csv) · [Sketch](figures/beam_safety.png)
+
+### 8. Radial distance from beam
+
+For a point P and a beam through S with unit direction u, let `w = P − S`. The radial distance is `‖w − (w·u)u‖`. For example, (3, 4, 10) is `√(3² + 4²) = 5 mm` from a beam along the z axis. Every beam is 0 mm from the isocenter.
+
+### 9. Beam depth from skin
+
+For a beam entering the skin at E, the depth of a point P is `(P − E)·u`. It is positive inside the head, 0 at the skin and negative before the skin. For a beam entering at (0, 0, 80) and travelling down the z axis, (10, 0, 50) is 30 mm deep.
+
+The isocenter lies **27.0–163.2 mm** below the skin across the 201 beams, within the 200 mm DAF table.
+
+### 10. Point dose from one beam
+
+`dose = effective dose rate × time × DAF(depth) × RDF(radial distance)`, or 0 if the beam is blocked or the point is outside the head. For beam 1 at the isocenter for 1 minute, the depth is 155.89 mm, so
+
+$$0.00758656 \times \left(1 - 0.005 \times (155.89 - 20)\right) = 0.002432\ \text{Gy}.$$
