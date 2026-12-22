@@ -63,7 +63,7 @@ class BeamRanking(unittest.TestCase):
         # Add one beam aimed at the OAR centre: it must overlap the whole
         # sphere (r = R = 15) and be ranked last.
         _, s, u = generate_beams()
-        aimed_source = np.array([0., 50., 420.])
+        aimed_source = np.array([0., 50., 220.])
         s = np.vstack([s, aimed_source])
         u = np.vstack([u, [0., 0., -1.]])
         d, volume, ranking = beam_safety(s, u)
@@ -75,7 +75,9 @@ class BeamRanking(unittest.TestCase):
         d, volume, ranking = beam_safety(s, u)
         # Unsafe exactly when the centerline passes within R + r = 30 mm.
         np.testing.assert_array_equal(volume > 0, d < 30)
-        self.assertEqual(np.sum(volume > 0), 83)
+        # With the instructor's workbook directions, 79 of the 201 beams
+        # pass within 30 mm of the OAR centre.
+        self.assertEqual(np.sum(volume > 0), 79)
         # The ranking is a permutation ordered by volume, safest first,
         # and among safe beams the farther from the OAR comes first.
         self.assertEqual(sorted(ranking), list(range(len(s))))
