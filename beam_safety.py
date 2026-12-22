@@ -1,4 +1,3 @@
-
 """
 Task 7 — rank the 201 beams by how much of the organ at risk each one crosses.
 
@@ -9,10 +8,21 @@ Model
   volume means more of the OAR lies inside the beam.
 
 Beam radius
-  The radial dose function is 1 out to 7.5 mm, 0.5 at 15 mm and 0 at
-  22.5 mm. The dashed lines at +/-15 mm in the handout mark the half-dose
-  edge, so the default beam radius is 15 mm. It is a parameter, so a more
-  cautious radius such as 22.5 mm (any dose at all) can be used instead.
+  The beam size is a planning choice, made from the anatomy and then
+  adjusted for the dose results. The PTV is a 30 mm sphere, so the starting
+  beam diameter is 30 mm, a radius of 15 mm, which is also where the
+  handout's radial dose function falls to half. The radius is a parameter:
+  when the plan changes the beam diameter (in 2 mm steps), run the ranking
+  again with the new radius, e.g. run(beam_radius=16).
+
+Beam lines
+  The directions come from the instructor's workbook (Task 5); each beam is
+  the line through the isocenter, anchored 200 mm before it. The OAR centre
+  is only 37.4 mm from the isocenter, so the OAR lies well past the anchor,
+  and the beam can be treated as an infinite cylinder. It counts on both
+  sides of the isocenter, because a beam keeps irradiating after the target.
+  Rotating about the centerline does not change the overlap, so the volume
+  depends only on d, the distance from the OAR centre to the centerline.
 
 Computing the volume  (see figures/beam_safety.png, left panel)
   Look along the beam. The sphere projects to a disk of radius R around the
@@ -25,7 +35,12 @@ Computing the volume  (see figures/beam_safety.png, left panel)
   where L(s) is the length of the circle of radius s around O that lies
   inside the beam disk. By the law of cosines that arc is 2 s theta with
 
-      cos theta = (s^2 + d^2 - r^2) / (2 s d)
+      cos theta = (s^2 + d^2 - r^2) / (2 s d).
+
+  L = 2 pi s when that circle is wholly inside the beam disk (s + d <= r),
+  and 0 when it is wholly outside (s >= d + r, or s <= d - r). L jumps at
+  those two radii, so the integral is split there and each piece uses
+  Gauss-Legendre quadrature, with s = R sin t removing the square root.
 
 Hand checks (test_beam_safety.py)
   * d >= R + r: no overlap, V = 0.
@@ -47,12 +62,13 @@ References
 
 import numpy as np
 
-from beam_directions import ROOT, generate_beams
+from beam_directions import ROOT, generate_beams, load_beam_geometry
 
 # [HW-Gamma-Knife p. 5, OAR sphere]
 OAR_CENTER = np.array([0., 50., 20.])
 OAR_RADIUS = 15.
-# [HW-Gamma-Knife p. 6, RDF = 0.5 at 15 mm, the half-dose beam edge]
+# Starting beam radius: half the 30 mm PTV diameter [HW-Gamma-Knife p. 5],
+# also the RDF half-dose radius [p. 6]. Adjusted during planning.
 BEAM_RADIUS = 15.
 GAUSS_NODES = 48        # Gauss-Legendre nodes per piece of the integral
 
@@ -120,6 +136,7 @@ def beam_safety(sources, directions, oar_center=OAR_CENTER,
 
 def run(beam_radius=BEAM_RADIUS):
     rings, sources, directions = generate_beams()
+    names = load_beam_geometry()["beam_id"]      # workbook IDs, e.g. A01
     d, volume, ranking = beam_safety(sources, directions, beam_radius=beam_radius)
     unsafe = volume > 0
     sphere = 4 / 3 * np.pi * OAR_RADIUS**3
@@ -128,16 +145,17 @@ def run(beam_radius=BEAM_RADIUS):
           f"(sphere volume {sphere:.1f} mm^3)")
     print(f"Safe beams (no overlap): {np.sum(~unsafe)}   Unsafe beams: {np.sum(unsafe)}")
     print("Unsafe beams, least unsafe first (unblock in this order):")
-    print(f"  {'beam':>4} {'ring':>4} {'distance mm':>12} {'overlap mm^3':>13} {'% of OAR':>9}")
+    print(f"  {'beam':>5} {'distance mm':>12} {'overlap mm^3':>13} {'% of OAR':>9}")
     for i in ranking[np.isin(ranking, np.flatnonzero(unsafe))]:
-        print(f"  {i + 1:4d} {rings[i]:4d} {d[i]:12.2f} {volume[i]:13.1f} "
+        print(f"  {names[i]:>5} {d[i]:12.2f} {volume[i]:13.1f} "
               f"{100 * volume[i] / sphere:9.1f}")
 
-    table = np.column_stack((np.arange(1, len(d) + 1), rings, d, volume, unsafe,
-                             np.argsort(ranking) + 1))
-    np.savetxt(ROOT / "data/beam_safety.csv", table, delimiter=",", comments="",
-               fmt=["%d", "%d", "%.6f", "%.6f", "%d", "%d"],
-               header="id,ring,oar_distance_mm,overlap_mm3,unsafe,safety_rank")
+    rank = np.argsort(ranking) + 1
+    with open(ROOT / "data/beam_safety.csv", "w") as f:
+        f.write("beam_id,ring,oar_distance_mm,overlap_mm3,unsafe,safety_rank\n")
+        for i in range(len(d)):
+            f.write(f"{names[i]},{rings[i]},{d[i]:.6f},{volume[i]:.6f},"
+                    f"{int(unsafe[i])},{rank[i]}\n")
     return d, volume, ranking
 
 
@@ -194,9 +212,9 @@ def figure(beam_radius=BEAM_RADIUS):
     ax.plot(*OAR_CENTER[:2], "rx", ms=8, label="OAR centre")
     ax.plot(-30, 60, "k+", ms=8, label="PTV centre (isocenter)")
     ax.set(aspect="equal", xlabel="x (mm)", ylabel="y (mm)",
-           title="Beam sources seen from above (x, y)")
+           title="Beam anchor points seen from above (x, y)")
     fig.colorbar(sc, ax=ax, label="overlap volume (mm³)")
-    ax.legend(fontsize=8, loc="lower left")
+    ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
 
     (ROOT / "figures").mkdir(exist_ok=True)
     fig.savefig(ROOT / "figures/beam_safety.png", dpi=150)
