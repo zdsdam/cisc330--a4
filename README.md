@@ -14,7 +14,7 @@ python -m unittest -v
 python verify.py
 ~~~
 
-The suite contains 44 tests. The last command prints both full tables, saves CSV files in `data/` and regenerates the plots in `figures/`.
+The suite contains 61 tests. The last command prints both full tables, saves CSV files in `data/` and regenerates the plots in `figures/`.
 
 Task 5 reads [beam_angles.csv](data/beam_angles.csv), exported from the instructor’s workbook `Gamma_Knife_201_Beam_Directions_Longitude_Latitude.xlsx`. It joins Beam angles (ID, ring, slot, beam longitude and latitude) to Source XYZ (inward Cartesian components) by Beam ID. The supplied HTML is illustrative.
 
