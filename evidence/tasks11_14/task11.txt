@@ -1,0 +1,4 @@
+Active beams: 122   Blocked beams: 79
+Effective dose rate: 0.00758656 Gy/min
+Irradiation time: 1 min
+Isocenter dose: 0.73821490 Gy

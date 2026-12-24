@@ -1,0 +1,22 @@
+{
+  "spacings_mm": [
+    4,
+    2,
+    1,
+    0.5
+  ],
+  "head_spacing_mm": 2,
+  "head_count": 334861,
+  "head_elapsed_s": 4.909540386999879,
+  "time_min": 102.7760495937465,
+  "dose_rate_Gy_per_min": 0.007586561334223447,
+  "active_beams": 122,
+  "blocked_beams": 79,
+  "reference_max_abs_error_Gy_per_min": 0.0,
+  "falloff_radius_mm": 35,
+  "ptv_limit_Gy": 40,
+  "oar_limit_Gy": 16,
+  "falloff_limit_Gy": 20,
+  "head_outside_dose_zero": true,
+  "convergence_tolerance_Gy": 0.1
+}

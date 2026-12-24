@@ -1,0 +1,36 @@
+{
+  "sampled_pass": true,
+  "stage": "time_only",
+  "isocenter_mm": [
+    -30.0,
+    60.0,
+    0.0
+  ],
+  "diameter_mm": 30.0,
+  "time_min": 103.22220658759345,
+  "active_beams": 122,
+  "blocked_beams": 79,
+  "dose_rate_Gy_per_min": 0.007586561334223447,
+  "spacings_mm": [
+    4,
+    2,
+    1,
+    0.5
+  ],
+  "limits_Gy": {
+    "ptv_min": 40,
+    "oar_max": 16,
+    "falloff_max": 20
+  },
+  "target_margin_Gy": 0.1,
+  "segments": 1,
+  "metrics": {
+    "ptv_min_Gy": 40.099999999999994,
+    "ptv_max_Gy": 77.82974870253004,
+    "ptv_coverage_fraction": 1.0,
+    "oar_max_Gy": 8.420216931477087,
+    "falloff_max_Gy": 19.725298695151462,
+    "sampled_pass": true
+  },
+  "escalation": "Not needed"
+}
