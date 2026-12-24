@@ -139,9 +139,13 @@ $$0.00758656 \times \left(1 - 0.005 \times (155.89 - 20)\right) = 0.002432\ \tex
 
 The total dose at a point is the sum of the Task 10 doses from every active beam; blocked beams contribute nothing. With the 122 beams that Task 7 found safe active and the other 79 blocked, one minute of irradiation gives **0.73821490 Gy** at the isocenter.
 
+Hand checks use two beams through the head centre at 0.01 Gy/min for 10 minutes. A beam down the z axis enters at z = 80 mm, so the centre is 80 mm deep, `DAF = 1 − 0.005 × 60 = 0.7`, and the dose is `0.1 × 0.7 = 0.07 Gy`. A beam along the y axis enters at y = 100 mm, so `DAF = 1 − 0.005 × 80 = 0.6` and the dose is 0.06 Gy. With both active the dose is 0.13 Gy, with both blocked 0 Gy, and doubling the time doubles it. For the full set of 122 active beams, the total equals the sum of the 122 single-beam doses.
+
 ### 12. Dose computation design
 
-Dose is sampled where the plan is judged: the PTV (a 15 mm sphere at the isocenter) and the OAR (a 15 mm sphere at (0, 50, 20) mm), each as a volume grid plus points on its surface, and the falloff sphere 20 mm beyond the PTV surface (radius 35 mm). Points outside the head get no dose. Each region is sampled at 4, 2, 1 and 0.5 mm, and the result counts as converged when halving the spacing changes every metric by less than 0.1 Gy. The whole head is also sampled at 2 mm for the dose slices.
+Dose is sampled where the plan is judged: the PTV (a 15 mm sphere at the isocenter) and the OAR (a 15 mm sphere at (0, 50, 20) mm), each as a volume grid plus points on its surface, and the falloff sphere 20 mm beyond the PTV surface (radius 35 mm). Points outside the head get no dose. Each region is sampled at 4, 2, 1 and 0.5 mm, and the result counts as converged when halving the spacing changes every metric by less than 0.1 Gy. The whole head is also sampled at 2 mm (334,861 points) for the 3D dose field and the slices, which covers the surrounding tissue.
+
+To keep this fast, the DAF and RDF tables are built once, and the dose for one minute is computed once per sample point and reused, because changing the irradiation time only scales it. The cost grows from 0.10 s at 4 mm to 4.5 s at 0.5 mm, where the PTV volume alone has 113,081 points, so 4 mm is used for quick checks and 0.5 mm for the final plan.
 
 ### 13. Initial plan dose analysis
 
@@ -156,6 +160,8 @@ The initial plan uses the 122 safe beams. The irradiation time is set so the low
 
 From 1 mm to 0.5 mm every metric changes by less than 0.02 Gy, so the sampling has converged. The OAR (limit 16 Gy) and falloff (limit 20 Gy) are safe, and the whole PTV volume grid receives at least 40 Gy, but finer sampling finds PTV surface points just below 40 Gy, so the initial plan narrowly misses the target goal.
 
+The hottest point is 77.5 Gy at the PTV centre, about 1.9 times the prescription. This follows from the beam profile: at the centre every active beam contributes fully, while at the PTV edge, 15 mm from each beam's axis, the RDF is only 0.5. Lowering it would take smaller beams or several shots, not a different time. The limits are checked only at the sampled points, so the dose between them is not guaranteed; this is why convergence is checked down to 0.5 mm, and the final plan again at 0.25 mm.
+
 [Settings](data/task13_settings.json) · [Convergence](data/task13_convergence.csv) · [Beam mask](data/task13_beam_mask.csv) · [DVH](figures/task13_dvh.png) · [Dose slices](figures/task13_dose_slices.png)
 
 ### 14. Adjust plan
@@ -169,6 +175,10 @@ The planner first tries changing only the irradiation time, aiming 0.1 Gy above 
 | 1 | 40.12 | 77.83 | 8.42 | 19.71 | yes |
 | 0.5 | 40.10 | 77.83 | 8.42 | 19.73 | yes |
 
-The PTV receives at least 40 Gy everywhere sampled, the OAR at most 8.42 Gy (limit 16 Gy) and the falloff sphere at most 19.73 Gy (limit 20 Gy). An independent check of the fixed plan at 0.25 mm gives a PTV minimum of 40.10 Gy, an OAR maximum of 8.43 Gy and a falloff maximum of 19.73 Gy, so all limits still hold.
+The PTV receives at least 40 Gy everywhere sampled, the OAR at most 8.42 Gy (limit 16 Gy) and the falloff sphere at most 19.73 Gy (limit 20 Gy). An independent check of the fixed plan at 0.25 mm gives a PTV minimum of 40.10 Gy, an OAR maximum of 8.43 Gy and a falloff maximum of 19.73 Gy, so all limits still hold. The final dose was recomputed directly for the final beam set, not built up from earlier partial sums.
+
+Extra irradiation segments, more isocenters or a different beam diameter were not needed: a single shot meets all three limits, with the OAR maximum about half its 16 Gy limit, so these more costly measures would add complexity without a dosimetric benefit.
+
+**Final plan:** one shot at the isocenter (−30, 60, 0) mm, with a 30 mm beam diameter, 122 active beams and 79 blocked (listed in the beam mask), for 103.22 min at 0.00758656 Gy/min. It covers the whole PTV with at least 40 Gy while keeping the OAR and the 20 mm fall-off well within their limits.
 
 [Plan](data/task14_plan.json) · [Planning history](data/task14_planning_history.csv) · [Beam mask](data/task14_beam_mask.csv) · [Fine validation](data/task14_fine_validation.csv) · [DVH](figures/task14_dvh.png) · [Dose slices](figures/task14_dose_slices.png)
