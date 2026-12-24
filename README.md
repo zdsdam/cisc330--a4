@@ -1,6 +1,6 @@
 # CISC/CMPE 330 Assignment 4
 
-Tasks 1–10 cover frame registration, single-beam dose factors, beam geometry, beam safety and single-beam dose for the Gamma Knife coursework model. Distances are in mm.
+Tasks 1–14 cover frame registration, single-beam dose factors, beam geometry, beam safety, dose computation and treatment planning for the Gamma Knife coursework model. Distances are in mm.
 
 ## Run the verification
 
@@ -34,8 +34,26 @@ Each module prints its own results. Run its matching tests with the command in t
 | 8. `python radial_distance.py` | `python -m unittest -v test_radial_distance` |
 | 9. `python beam_depth.py` | `python -m unittest -v test_beam_depth` |
 | 10. `python point_dose_one_beam.py` | `python -m unittest -v test_point_dose_one_beam` |
+| 11. `python point_dose_all_beams.py` | `python -m unittest -v test_point_dose_all_beams` |
+| 12–13. `python dose_analysis.py --out initial` | `python -m unittest -v test_dose_computation test_dose_analysis` |
+| 14. `python adjust_plan.py --out final` | `python -m unittest -v test_adjust_plan` |
 
-Tasks 3 and 4 share lookup_table.py. Task 6 obtains its input directly from Task 5. Running verify.py also produces the combined report figures. Tasks 7 and 8 use the beams from Task 5, Task 9 uses the entry points from Task 6, and Task 10 combines Tasks 2, 3, 4, 6, 8 and 9. Running beam_safety.py saves the Task 7 ranking in `data/` and its sketch in `figures/`.
+Tasks 3 and 4 share lookup_table.py. Task 6 obtains its input directly from Task 5. Running verify.py also produces the combined report figures. Tasks 7 and 8 use the beams from Task 5, Task 9 uses the entry points from Task 6, and Task 10 combines Tasks 2, 3, 4, 6, 8 and 9. Running beam_safety.py saves the Task 7 ranking in `data/` and its sketch in `figures/`. Task 11 sums Task 10 over the active beams, Tasks 12 and 13 use Task 11, and Task 14 uses Tasks 7, 11, 12 and 13.
+
+### Tasks 11–14 setup
+
+Tasks 11–14 were run with Python 3.13 and [requirements-reproduction.txt](requirements-reproduction.txt) (numpy 2.3.5, matplotlib 3.10.8); with these, all 61 tests pass. Run the planning steps in this order, because `validate_fine.py` reads the plan saved by `adjust_plan.py`:
+
+~~~sh
+python -m pip install -r requirements-reproduction.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLBACKEND=Agg
+python point_dose_all_beams.py
+python dose_analysis.py --out initial
+python adjust_plan.py --out final
+python validate_fine.py
+~~~
+
+The scripts write to `initial/`, `final/` and `validation/`. The committed results are copies of those outputs: `data/task13_*` and `figures/task13_*` from `initial/`, `data/task14_*` and `figures/task14_*` from `final/`, and `data/task14_fine_validation.csv` from `validation/`. The run logs are in [evidence/tasks11_14](evidence/tasks11_14).
 
 ## Basic calculations and outputs
 
@@ -116,3 +134,41 @@ The isocenter lies **27.0–163.2 mm** below the skin across the 201 beams, with
 `dose = effective dose rate × time × DAF(depth) × RDF(radial distance)`, or 0 if the beam is blocked or the point is outside the head. For beam 1 at the isocenter for 1 minute, the depth is 155.89 mm, so
 
 $$0.00758656 \times \left(1 - 0.005 \times (155.89 - 20)\right) = 0.002432\ \text{Gy}.$$
+
+### 11. Point dose from all beams
+
+The total dose at a point is the sum of the Task 10 doses from every active beam; blocked beams contribute nothing. With the 122 beams that Task 7 found safe active and the other 79 blocked, one minute of irradiation gives **0.73821490 Gy** at the isocenter.
+
+### 12. Dose computation design
+
+Dose is sampled where the plan is judged: the PTV (a 15 mm sphere at the isocenter) and the OAR (a 15 mm sphere at (0, 50, 20) mm), each as a volume grid plus points on its surface, and the falloff sphere 20 mm beyond the PTV surface (radius 35 mm). Points outside the head get no dose. Each region is sampled at 4, 2, 1 and 0.5 mm, and the result counts as converged when halving the spacing changes every metric by less than 0.1 Gy. The whole head is also sampled at 2 mm for the dose slices.
+
+### 13. Initial plan dose analysis
+
+The initial plan uses the 122 safe beams. The irradiation time is set so the lowest PTV dose at 4 mm spacing is exactly 40 Gy: **102.78 min**.
+
+| Spacing (mm) | PTV min (Gy) | PTV max (Gy) | OAR max (Gy) | Falloff max (Gy) | All limits met |
+|---:|---:|---:|---:|---:|:---:|
+| 4 | 40.00 | 77.24 | 7.80 | 19.50 | yes |
+| 2 | 39.97 | 77.49 | 8.30 | 19.63 | no |
+| 1 | 39.94 | 77.49 | 8.38 | 19.63 | no |
+| 0.5 | 39.93 | 77.49 | 8.38 | 19.64 | no |
+
+From 1 mm to 0.5 mm every metric changes by less than 0.02 Gy, so the sampling has converged. The OAR (limit 16 Gy) and falloff (limit 20 Gy) are safe, and the whole PTV volume grid receives at least 40 Gy, but finer sampling finds PTV surface points just below 40 Gy, so the initial plan narrowly misses the target goal.
+
+[Settings](data/task13_settings.json) · [Convergence](data/task13_convergence.csv) · [Beam mask](data/task13_beam_mask.csv) · [DVH](figures/task13_dvh.png) · [Dose slices](figures/task13_dose_slices.png)
+
+### 14. Adjust plan
+
+The planner first tries changing only the irradiation time, aiming 0.1 Gy above the 40 Gy goal, and unblocks unsafe beams in Task 7's order only if time alone cannot meet all three limits. Time alone was enough: the final plan keeps the same **122 active beams** with **103.22 min** of irradiation, using a 30 mm beam diameter.
+
+| Spacing (mm) | PTV min (Gy) | PTV max (Gy) | OAR max (Gy) | Falloff max (Gy) | All limits met |
+|---:|---:|---:|---:|---:|:---:|
+| 4 | 40.17 | 77.57 | 7.83 | 19.58 | yes |
+| 2 | 40.14 | 77.83 | 8.33 | 19.72 | yes |
+| 1 | 40.12 | 77.83 | 8.42 | 19.71 | yes |
+| 0.5 | 40.10 | 77.83 | 8.42 | 19.73 | yes |
+
+The PTV receives at least 40 Gy everywhere sampled, the OAR at most 8.42 Gy (limit 16 Gy) and the falloff sphere at most 19.73 Gy (limit 20 Gy). An independent check of the fixed plan at 0.25 mm gives a PTV minimum of 40.10 Gy, an OAR maximum of 8.43 Gy and a falloff maximum of 19.73 Gy, so all limits still hold.
+
+[Plan](data/task14_plan.json) · [Planning history](data/task14_planning_history.csv) · [Beam mask](data/task14_beam_mask.csv) · [Fine validation](data/task14_fine_validation.csv) · [DVH](figures/task14_dvh.png) · [Dose slices](figures/task14_dose_slices.png)
